@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Find estimated savings in your LLM workloads without sharing prompts or signing in."
+    />
+    <title>TokenWise — LLM cost optimizer</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <a class="brand" href="/"
+        ><svg width="34" height="34" aria-hidden="true" viewBox="0 0 36 36">
+          <rect width="36" height="36" fill="#103a35" rx="10" />
+          <path d="m7 13 11-6 11 6-11 6z" fill="#97f8ca" />
+          <path
+            d="m8 18 10 5 10-5M8 23l10 5 10-5"
+            stroke="#97f8ca"
+            stroke-width="2.5"
+            fill="none"
+          /></svg
+        >TokenWise</a
+      >
+      <nav>
+        <a href="/#workload">Calculator</a><a href="#method">Methodology</a>
+      </nav>
+    </header>
+    <main id="main">
+      <section class="hero">
+        <div>
+          <div class="eyebrow">LLM cost optimizer</div>
+          <h1>Find the savings in<br />your <em>AI spend.</em></h1>
+          <p>
+            Compare model prices, caching and batch discounts across six
+            providers. No login or API key required.
+          </p>
+        </div>
+        <svg class="art" aria-hidden="true" viewBox="0 0 400 195">
+          <defs>
+            <pattern
+              id="grid"
+              width="48"
+              height="24"
+              patternUnits="userSpaceOnUse"
+            >
+              <path
+                d="M0 12 24 0 48 12 24 24Z"
+                stroke="#c3dad0"
+                stroke-width=".65"
+                fill="none"
+              />
+            </pattern>
+            <linearGradient id="fade">
+              <stop stop-color="white" stop-opacity="0" />
+              <stop offset=".4" stop-color="white" />
+              <stop offset=".8" stop-color="white" />
+              <stop offset="1" stop-color="white" stop-opacity="0" />
+            </linearGradient>
+            <mask id="edge">
+              <rect width="400" height="195" fill="url(#fade)" />
+            </mask>
+            <g
+              id="tile"
+              stroke="#133f38"
+              stroke-width="1.45"
+              stroke-linejoin="round"
+            >
+              <path d="M0 0v10l42 21 42-21V0L42 21Z" fill="#229c79" />
+              <path d="M42 21v10l42-21V0Z" fill="#11433a" />
+              <path d="M0 0 42-21 84 0 42 21Z" />
+            </g>
+          </defs>
+          <path fill="url(#grid)" mask="url(#edge)" d="M0 0H400V195H0Z" />
+          <g fill="#aff6ce">
+            <use href="#tile" x="56" y="126" />
+            <use href="#tile" x="56" y="112" />
+            <use href="#tile" x="56" y="98" />
+            <use href="#tile" x="56" y="84" />
+            <use href="#tile" x="56" y="70" />
+            <use href="#tile" x="56" y="56" />
+            <use href="#tile" x="157" y="138" />
+            <use href="#tile" x="157" y="124" />
+            <use href="#tile" x="157" y="110" />
+            <use href="#tile" x="157" y="96" />
+            <use href="#tile" x="258" y="150" />
+            <use href="#tile" x="258" y="136" fill="#e7ff84" />
+          </g>
+          <path
+            d="m166 34 66 32 26-13 68 34m-22 6 22-6-6-21"
+            stroke="#087255"
+            stroke-width="4"
+            fill="none"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </section>
+      <section id="workload" class="panel">
+        <div class="section-title">
+          <h2>Your workloads</h2>
+          <button id="example" type="button">Load example</button>
+        </div>
+        <p class="hint" id="storage" role="status"></p>
+        <details>
+          <summary>Describe your workload with AI</summary>
+          <label for="intake"
+            >Include your model, volume and tasks. Your description goes to
+            Groq. Leave out secrets and personal data.</label
+          >
+          <textarea
+            id="intake"
+            maxlength="4000"
+            rows="4"
+            placeholder="Our support bot handles 40,000 chats a month…"
+          ></textarea>
+          <button id="extract" type="button">Extract workloads</button>
+          <p id="intake-status" role="status"></p>
+        </details>
+        <form id="work-form">
+          <div id="lines"></div>
+          <p class="hint">
+            Count billed thinking tokens in output. Repeated prefix is the
+            percentage of input shared at the start of requests. Only include
+            requests that can wait a full day in the last field.
+          </p>
+          <div class="actions">
+            <button type="button" id="add">+ Add workload</button
+            ><button class="primary" type="submit">Calculate savings →</button>
+          </div>
+        </form>
+        <p id="error" class="error" role="alert"></p>
+      </section>
+      <section
+        class="panel"
+        id="result"
+        hidden
+        tabindex="-1"
+        aria-labelledby="result-title"
+      >
+        <div class="eyebrow">02 / YOUR REPORT</div>
+        <h2 id="result-title">Your cost opportunity</h2>
+        <div id="report-content"></div>
+        <div id="share-area" hidden>
+          <p>
+            Sharing or saving publishes model names, volumes and cost estimates.
+            Personal details and free text are not included.
+          </p>
+          <button id="share" type="button">Create public report</button>
+          <p id="share-status" role="status"></p>
+          <form id="lead">
+            <h3 id="lead-title">Email yourself a copy</h3>
+            <div class="fields">
+              <label
+                >Email
+                <input
+                  type="email"
+                  name="email"
+                  required
+                  maxlength="254" /></label
+              ><label
+                >Company (optional)<input
+                  name="company"
+                  maxlength="100" /></label
+              ><label
+                >Role (optional)<input name="role" maxlength="100" /></label
+              ><label
+                >Monthly LLM spend (optional)<select name="band">
+                  <option value="">Prefer not to say</option>
+                  <option>Under $100</option>
+                  <option>$100–$1,000</option>
+                  <option>$1,000–$10,000</option>
+                  <option>Over $10,000</option>
+                </select></label
+              >
+            </div>
+            <label class="consent"
+              ><input type="checkbox" name="consent" required /> I agree to save
+              this report and receive its link by email.</label
+            ><button class="primary" type="submit">Save report</button>
+            <p id="lead-status" role="status"></p>
+          </form>
+        </div>
+      </section>
+      <section id="method" class="panel">
+        <div class="eyebrow">03 / TRANSPARENCY</div>
+        <h2>Estimates you can audit</h2>
+        <div class="method-grid">
+          <article>
+            <h3>Deterministic math</h3>
+            <p>
+              Monthly requests × token rates. Evaluate model selection before
+              applying cache and batch savings. No AI-generated prices.
+            </p>
+          </article>
+          <article>
+            <h3>Conservative assumptions</h3>
+            <p>
+              Cache assumes 80% hits, minimum 4,096 repeated tokens and no
+              stacking with batch. Explicit cache storage fees are not modeled;
+              affected caches are disabled.
+            </p>
+          </article>
+          <article>
+            <h3>Quality first</h3>
+            <p>
+              Provisional task-specific screening is not a benchmark guarantee.
+              Validate quality on your own examples before switching.
+            </p>
+          </article>
+        </div>
+        <p>
+          Estimates use standard paid text rates, DeepSeek peak rates, and a
+          pricing snapshot dated <span id="price-date"></span>. Taxes, tools,
+          migration costs and existing discounts are excluded. Limits per line
+          are 1 billion requests per month, 16,000 input tokens and 8,000 billed
+          output tokens per request. Include thinking tokens. DeepSeek off-peak
+          rates are half the displayed peak rates. Groq Qwen is a preview model.
+        </p>
+        <div id="sources"></div>
+      </section>
+    </main>
+    <footer>
+      TokenWise · Prototype for the Credex assignment. Meterline is fictional.
+    </footer>
+  </body>
+</html>

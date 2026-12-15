@@ -1,0 +1,13 @@
+# Unit economics — illustrative assumptions for fictional Meterline
+
+## Customer value
+Assume an acquired customer commits to $5,000/month in paid capacity, or $60,000 annual contract value (ACV). Assume Meterline's gross margin after supplying capacity is 15%, implying $9,000 annual gross profit per customer before sales overhead, support and infrastructure. This is an assumption about a fictional business, not a real vendor quote. A customer may be smaller or may churn; a lower 10% margin would reduce annual gross profit to $6,000. Meterline's 20% illustrative customer discount is separate from its assumed gross margin.
+
+## Acquisition costs
+Assume founder/engineering time costs $30/hour. Personalized outreach costs 10 hours per 40 completed reports, or $7.50/report. Community posts and reproducible technical content cost eight hours per 60 reports, or $4/report. Newsletter pitches and referral follow-up cost six hours per 30 reports, or $6/report. Existing Meterline prospect referrals cost two hours per 20 reports, or $3/report, but require an actual consented pipeline. These are labor estimates, not paid ads or measured channel results. Assume another $0.05/report for hosting and AI intake and $300 in sales labor per converted customer. At a blended $5.50/report and 1% conversion, estimated CAC is ($5.50+$0.05)/0.01 + $300 = $855. At 0.1% conversion, CAC is $5,850; this is still below $9,000 first-year gross profit but leaves little room for churn and support.
+
+## Funnel and profitability
+Assume 5% of completed reports generate booked calls and 20% of booked calls convert, giving 1% report-to-customer conversion. First-year gross profit per report is $90 before acquisition costs, equivalent to $9,000 per customer. The break-even report conversion for the simplified first-year contribution model is $5.55/($9,000−$300)=0.064%. To target CAC below one quarter of annual gross profit ($2,250), conversion must exceed $5.55/($2,250−$300)=0.285%. If call-to-customer conversion is 20%, report-to-call must exceed about 1.42%. Validate with actual funnel data before changing spending.
+
+## $1M ARR in 18 months
+At $60,000 ACV, 17 active customers produce $1.02M annualized recurring revenue. At 1% report-to-customer conversion and assuming zero churn, 1,700 completed reports and 85 booked calls are needed, approximately 95 reports/month over 18 months. If 20% of acquired customers churn before month 18, acquire roughly 22 customers instead (2,200 reports). At half ACV, 34 active customers would be needed. These calculations are scenario planning, not a revenue forecast. Actual gross margin, churn, contract eligibility, sales cycle and acquisition costs must be measured.

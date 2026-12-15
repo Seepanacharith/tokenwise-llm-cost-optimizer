@@ -1,0 +1,9 @@
+# Metrics — proposed measurement plan
+
+The North Star is weekly qualified, consented high-savings reports: distinct completed reports with estimated savings above $1,000/month and an explicit user request to be contacted. This metric connects user value to Meterline's hypothetical business outcome. A report should count once per consented lead/report pair, without inflating counts through retries. A high estimate is not proof of realized savings; a later validation step should check actual workload quality and volume. Daily active users is not a useful target for a calculator that people use only when bills or pricing change.
+
+Three input metrics are completed reports per unique form start (onboarding), the fraction of completed reports showing more than $1,000 potential monthly savings (audience fit), and consented high-savings lead-to-booked-call conversion (trust and sales relevance). Track number of manual versus AI starts, successful intake rate, validation errors, generation latency and rate-limit rejections as diagnostic signals rather than success metrics.
+
+Instrument privacy-preserving event names and anonymous report identifiers: form_started, report_generated, share_created, lead_consented and call_booked. Do not send raw prompts, token descriptions, email addresses or company names to analytics providers. A server-side aggregate counter is preferable to tracking across unrelated sites. The current application does not implement the proposed analytics or booking events.
+
+After at least 100 distinct form starts, if fewer than 30% complete a report, prioritize reducing input friction and test simpler defaults. If more than 30% complete but fewer than 2% of high-savings users consent to follow-up, interview users about trust and lead capture. These are test thresholds, not measured baselines. Revisit them once real data is available.
