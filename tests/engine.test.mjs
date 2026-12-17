@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { models } from "../public/lib/registry.js";
+import { models, fitsTokens, supportsTask } from "../public/lib/registry.js";
 import {
   baseline,
+  estimateModelCost,
   optimize,
   report,
   validate,
@@ -102,4 +103,88 @@ test("manual input accepts documented boundaries and rejects invalid values", ()
   for (const count of [0, 13])
     assert.throws(() => validate(Array(count).fill(w)));
   assert.equal(validate(Array(12).fill(w)).length, 12);
+});
+
+const model = (id) => models.find((m) => m.id === id);
+test("hand calculation: cache writes and reads do not overlap batch calls", () => {
+  const r = estimateModelCost(w, model("gpt-6.3-astra"));
+  near(r.plain, 6800);
+  near(r.cache, 1908.48);
+  near(r.batch, 1020);
+  near(r.total, 3871.52);
+});
+test("provider-specific cache thresholds and cold misses", () => {
+  const oa = model("gpt-6.3-astra"), claude = model("claude-sonnet-5-5");
+  const x = { ...w, input: 1024, prefix: 100, batch: 0 };
+  assert.equal(estimateModelCost({ ...x, input: 1023 }, oa).cache, 0);
+  assert.ok(estimateModelCost(x, oa).cache > 0);
+  assert.equal(estimateModelCost({ ...x, input: 511 }, claude).cache, 0);
+  assert.ok(estimateModelCost({ ...x, input: 512 }, claude).cache > 0);
+  assert.equal(estimateModelCost({ ...x, requests: 1 }, oa).cache, 0);
+  assert.equal(estimateModelCost({ ...x, requests: 1 }, claude).cache, 0);
+  assert.equal(estimateModelCost({ ...x, batch: 100 }, oa).cache, 0);
+});
+test("Gemini implicit cache reserves trailing input and uses no write fee", () => {
+  const m = model("gemini-4-neon");
+  const x = { ...w, input: 10000, output: 0, prefix: 100, batch: 0, requests: 10000 };
+  near(estimateModelCost(x, m).cache, 181.26);
+  assert.equal(estimateModelCost({ ...x, input: 6000 }, m).cache, 0);
+  assert.equal(estimateModelCost(x, model("gemini-3.5-flash-lite")).cache, 0);
+});
+test("incompatible current model remains baseline only when eligible upgrades cost more", () => {
+  const x = { ...w, model: "ministral-3b-2512", task: "chat", input: 1000,
+    output: 100, prefix: 0, batch: 0 };
+  const r = optimize(x);
+  assert.equal(supportsTask(model(x.model), x.task), false);
+  assert.equal(r.qualityWarning, true);
+  assert.equal(r.qualityCompatible, false);
+  assert.equal(r.savings, 0);
+  assert.equal(r.before, r.after);
+  assert.match(r.recommendation, /baseline only/);
+  assert.ok(r.alternatives.every((a) => a.model !== model(x.model).label));
+});
+test("incompatible current model can migrate to a cheaper quality-compatible option", () => {
+  const x = { ...w, model: "gemini-3.5-flash-lite", task: "code generation", quality: "good enough is fine", prefix: 0, batch: 0 };
+  const r = optimize(x);
+  assert.equal(r.qualityWarning, true);
+  assert.equal(r.qualityCompatible, true);
+  assert.ok(r.savings > 0);
+  assert.equal(r.kind, "Model substitution");
+});
+test("routing is a real improvement over optimized current cost, not list price", () => {
+  const x = { ...w, model: "gpt-6.3-astra", task: "chat", quality: "good enough is fine",
+    input: 1000, output: 100, prefix: 0, batch: 0 };
+  const r = optimize(x);
+  assert.ok(r.routingOption);
+  const other = models.find((m) => m.label === r.routingOption.model);
+  near(r.routingOption.monthly, 0.7 * baseline(x, model(x.model)) + 0.3 * baseline(x, other));
+  assert.ok(r.routingOption.monthly < estimateModelCost(x, model(x.model)).total);
+  assert.equal(optimize({ ...x, quality: "must stay frontier" }).routingOption, null);
+  assert.equal(optimize({ ...x, task: "code generation" }).routingOption, null);
+});
+test("context and output limits screen a candidate independently", () => {
+  const m = model("openai/gpt-oss-20b");
+  assert.ok(fitsTokens(m, 65536, 65536));
+  assert.ok(!fitsTokens(m, 65537, 65536));
+  assert.ok(!fitsTokens(m, 1, 65537));
+  for (const item of models) assert.ok(fitsTokens(item, 16000, 8000), item.id);
+});
+test("eligible candidates exclude new preview migrations and respect task floors", () => {
+  for (const current of models) {
+    for (const task of ["chat", "classification/extraction", "summarisation", "code generation", "RAG/Q&A", "agentic/multi-step"]) {
+      for (const quality of ["must stay frontier", "good enough is fine", "cheapest that works"]) {
+        const x = { ...w, model: current.id, task, quality, input: 16000, output: 8000 };
+        const r = optimize(x);
+        assert.ok(r.alternatives.length <= 3);
+        for (const a of r.alternatives) {
+          const candidate = models.find((m) => m.label === a.model);
+          assert.ok(supportsTask(candidate, task));
+          assert.ok(!candidate.preview || candidate.id === current.id);
+          assert.ok(fitsTokens(candidate, x.input, x.output));
+          if (quality === "must stay frontier") assert.equal(a.tier, 3);
+        }
+        near(Object.values(r.levers).reduce((a,b)=>a+b,0), r.savings);
+      }
+    }
+  }
 });

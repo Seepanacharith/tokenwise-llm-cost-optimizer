@@ -4,6 +4,8 @@ import {
   qualities,
   requiredTier,
   tierFor,
+  supportsTask,
+  fitsTokens,
   type Model,
   type Task,
   type Quality,
@@ -54,7 +56,11 @@ export function validate(raw: unknown): Workload[] {
           `Line ${i + 1}: ${k} must be an integer from ${lo} to ${hi}.`,
         );
     }
-    return Object.fromEntries(fields.map((k) => [k, r[k]])) as Workload;
+    const w = Object.fromEntries(fields.map((k) => [k, r[k]])) as Workload;
+    const model = models.find((m) => m.id === w.model)!;
+    if (!fitsTokens(model, w.input, w.output))
+      throw Error(`Line ${i + 1}: input/output exceeds the model's token limits.`);
+    return w;
   });
 }
 export function validateIntake(raw: unknown) {
@@ -76,134 +82,102 @@ export function baseline(w: Workload, m: Model) {
 }
 type Part = { m: Model; fraction: number };
 function scenario(w: Workload, parts: Part[]) {
-  let plain = 0,
-    cache = 0,
-    batch = 0;
+  let plain = 0, cache = 0, batch = 0;
   for (const { m, fraction } of parts) {
+    const count = w.requests * fraction;
     const b = baseline(w, m) * fraction;
     plain += b;
     const batchFraction = m.batch === undefined ? 0 : w.batch / 100;
-    // Partition batch traffic and interactive traffic. No assumed batch/cache stacking.
-    const eligiblePrefix = (w.input * w.prefix) / 100;
-    const prefixPrice =
-      m.read === undefined
-        ? m.input
-        : 0.8 * m.read + 0.2 * (m.write ?? m.input);
-    const perTokenSaving =
-      eligiblePrefix >= 4096 ? Math.max(0, m.input - prefixPrice) : 0;
-    cache +=
-      (w.requests *
-        fraction *
-        (1 - batchFraction) *
-        eligiblePrefix *
-        perTokenSaving) /
-      1e6;
+    const interactive = count * (1 - batchFraction);
+    // Batch and interactive requests are disjoint, and cache affects only input.
+    const repeated = Math.floor(w.input * w.prefix / 100);
+    const eligiblePrefix = Math.min(repeated, Math.max(0, w.input - (m.cacheTail ?? 0)));
+    if (m.read !== undefined && m.cacheMin !== undefined && eligiblePrefix >= m.cacheMin) {
+      // A cold workload needs an initial miss per model. 80% is an assumption,
+      // never more than the number of calls after that first miss.
+      const hits = Math.min(interactive * 0.8, Math.max(0, interactive - 1));
+      const misses = interactive - hits;
+      const avoiding = hits * (m.input - m.read) - misses * ((m.write ?? m.input) - m.input);
+      // Only enable caching when the projected read/write economics benefit the user.
+      cache += Math.max(0, eligiblePrefix * avoiding / 1e6);
+    }
     batch += b * batchFraction * (1 - (m.batch ?? 1));
   }
   return { plain, cache, batch, total: Math.max(0, plain - cache - batch) };
+}
+export function estimateModelCost(w: Workload, m: Model) {
+  return scenario(w, [{ m, fraction: 1 }]);
 }
 export function optimize(w: Workload) {
   const current = models.find((m) => m.id === w.model)!;
   const before = baseline(w, current);
   const min = requiredTier(w.task, w.quality);
-  const eligible = models.filter(
-    (m) =>
-      tierFor(m, w.task) >= min &&
-      !(
-        m.id === "ministral-3b-2512" &&
-        !["classification/extraction", "summarisation"].includes(w.task)
-      ),
-  );
+  const meetsRequirements = (m: Model) =>
+    supportsTask(m, w.task) && tierFor(m, w.task) >= min &&
+    fitsTokens(m, w.input, w.output);
+  const currentEligible = meetsRequirements(current);
+  const eligible = models.filter((m) =>
+    meetsRequirements(m) && (!m.preview || m.id === current.id));
   const candidates = eligible
-    .map((m) => ({
-      model: m,
-      base: baseline(w, m),
-      ...scenario(w, [{ m, fraction: 1 }]),
-    }))
+    .map((m) => ({ model: m, base: baseline(w, m), ...estimateModelCost(w, m) }))
     .sort((a, b) => a.total - b.total || a.model.id.localeCompare(b.model.id));
+  // Do not count savings from keeping an incompatible model. A more expensive
+  // eligible option is still visible in alternatives, not sold as a saving.
+  const statusQuo = currentEligible ? estimateModelCost(w, current) :
+    { plain: before, cache: 0, batch: 0, total: before };
   let best = {
     parts: [{ m: current, fraction: 1 }],
-    kind: "Keep current model",
-    ...scenario(w, [{ m: current, fraction: 1 }]),
+    kind: currentEligible ? "Keep current model" : "No eligible cost-saving migration",
+    compatible: currentEligible,
+    ...statusQuo,
   };
   for (const a of candidates) {
-    if (a.base <= before && a.total < best.total - 1e-9)
+    if (a.base <= before && (a.total < best.total - 1e-9 ||
+      (!best.compatible && a.total <= best.total))) {
       best = {
         parts: [{ m: a.model, fraction: 1 }],
-        kind:
-          a.model.id === current.id
-            ? "Keep current model"
-            : "Model substitution",
-        plain: a.plain,
-        cache: a.cache,
-        batch: a.batch,
-        total: a.total,
+        kind: a.model.id === current.id ? "Keep current model" : "Model substitution",
+        compatible: true,
+        plain: a.plain, cache: a.cache, batch: a.batch, total: a.total,
       };
-  }
-  // Only model splitting for simple requests; no routing below the quality floor.
-  if (
-    ["chat", "classification/extraction", "summarisation"].includes(w.task) &&
-    w.quality !== "must stay frontier" &&
-    tierFor(current, w.task) >= min
-  ) {
-    for (const a of candidates.filter(
-      (x) => x.model.id !== current.id && x.model.tier <= current.tier,
-    )) {
-      const parts = [
-        { m: current, fraction: 0.7 },
-        { m: a.model, fraction: 0.3 },
-      ];
-      const s = scenario(w, parts);
-      if (s.plain <= before && s.total < best.total - 1e-9)
-        best = { parts, kind: "Route 30% of easy requests", ...s };
     }
   }
-  const substitution =
-    best.kind === "Model substitution" ? Math.max(0, before - best.plain) : 0;
-  const routing = best.kind.startsWith("Route")
-    ? Math.max(0, before - best.plain)
-    : 0;
-  // Routing is also surfaced as an alternative scenario even if full substitution wins.
-  const routingOptions = eligible
-    .filter(
-      (m) =>
-        m.id !== current.id &&
-        tierFor(current, w.task) >= min &&
-        ["chat", "classification/extraction", "summarisation"].includes(
-          w.task,
-        ) &&
-        w.quality !== "must stay frontier",
-    )
-    .map((m) => ({
-      model: m.label,
-      monthly: scenario(w, [
-        { m: current, fraction: 0.7 },
-        { m, fraction: 0.3 },
-      ]).total,
-    }))
-    .filter((x) => x.monthly < before)
-    .sort((a, b) => a.monthly - b.monthly);
+  // Route only simple, truly lower-cost traffic, and only if both models meet
+  // the quality policy. Compare to optimized current setup, not list prices.
+  const routingScenarios = currentEligible &&
+    ["chat", "classification/extraction", "summarisation"].includes(w.task) &&
+    w.quality !== "must stay frontier"
+    ? candidates.filter((a) => a.model.id !== current.id &&
+        tierFor(a.model, w.task) <= tierFor(current, w.task))
+      .map((a) => {
+        const parts = [{ m: current, fraction: 0.7 }, { m: a.model, fraction: 0.3 }];
+        return { model: a.model, parts, ...scenario(w, parts) };
+      })
+      .filter((s) => s.plain <= before && s.total < statusQuo.total - 1e-9)
+      .sort((a, b) => a.total - b.total || a.model.id.localeCompare(b.model.id))
+    : [];
+  const routed = routingScenarios[0];
+  if (routed && routed.total < best.total - 1e-9)
+    best = { ...routed, kind: "Route 30% of easy requests", compatible: true };
+  const substitution = best.kind === "Model substitution" ? Math.max(0, before - best.plain) : 0;
+  const routing = best.kind.startsWith("Route") ? Math.max(0, before - best.plain) : 0;
   return {
     workload: w,
     current: current.label,
     before,
     after: best.total,
     savings: Math.max(0, before - best.total),
-    recommendation: best.parts
-      .map((p) => `${Math.round(p.fraction * 100)}% ${p.m.label}`)
-      .join(" + "),
+    recommendation: best.compatible
+      ? best.parts.map((p) => `${Math.round(p.fraction * 100)}% ${p.m.label}`).join(" + ")
+      : "baseline only; quality policy not met",
     kind: best.kind,
-    qualityWarning: tierFor(current, w.task) < min,
-    alternatives: candidates
-      .slice(0, 3)
-      .map((x) => ({
-        model: x.model.label,
-        provider: x.model.provider,
-        tier: tierFor(x.model, w.task),
-        monthly: x.total,
-        source: x.model.source,
-      })),
-    routingOption: routingOptions[0] ?? null,
+    qualityWarning: !currentEligible,
+    qualityCompatible: best.compatible,
+    alternatives: candidates.slice(0, 3).map((x) => ({
+      model: x.model.label, provider: x.model.provider,
+      tier: tierFor(x.model, w.task), monthly: x.total, source: x.model.source,
+    })),
+    routingOption: routed ? { model: routed.model.label, monthly: routed.total } : null,
     levers: { substitution, cache: best.cache, batch: best.batch, routing },
   };
 }

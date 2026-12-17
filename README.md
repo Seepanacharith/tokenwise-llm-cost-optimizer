@@ -2,7 +2,7 @@
 
 TokenWise helps engineers and founders estimate LLM API costs and compare lower-cost scenarios. Built for the fictional Meterline/Credex internship assignment, it offers a manual calculator, optional structured AI intake, private lead capture and public reports.
 
-**December 16 build.** [Requirement tracker](docs/REQUIREMENTS.md) · [CI runs](https://github.com/Seepanacharith/tokenwise-llm-cost-optimizer/actions) · [Price ledger](PRICING_SOURCES.md). The manual path works locally. Quality tiers are provisional. Live services and public deployment are pending.
+**December 17 build.** [Requirement tracker](docs/REQUIREMENTS.md) · [CI runs](https://github.com/Seepanacharith/tokenwise-llm-cost-optimizer/actions) · [Price ledger](PRICING_SOURCES.md). The manual path works locally. Quality tiers are provisional. Live services and public deployment are pending.
 
 ## Quick start
 Requires Node.js 22.13+ (tested locally on 24.22.3) and npm.
@@ -33,7 +33,7 @@ Example data from Chromium. [Mobile form](docs/screenshots/mobile.png)
 1. Native responsive UI + strict TypeScript domain code instead of a full framework: less build/runtime overhead; trade-off is more manual accessibility and client state work.
 2. SQLite single-node store rather than multiple managed services: durable local transactions and simple deployment; requires persistent disk, a shared budget ledger, and a migration for horizontal scaling.
 3. Deterministic pricing engine, AI only for intake: traceable math, no hallucinated prices; model quality still requires real evaluation.
-4. Separate cache and batch traffic, use conservative 80% hits/4,096 prefix floor: avoids claiming unsupported stacking; may understate attainable savings.
+4. Separate cache and batch traffic, use a cold-miss-aware hit ceiling and provider-specific prefix limits: avoids claiming unsupported stacking; may understate attainable savings.
 5. Explicit public share action, private separate lead table, no raw intake retained: lowers privacy risk; reports expose selected workload details by design.
 
 ## Verification

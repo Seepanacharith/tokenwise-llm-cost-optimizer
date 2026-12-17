@@ -6,6 +6,12 @@ export type Model = {
   input: number;
   output: number;
   tier: Tier;
+  // Context is the combined billed text-token budget. Separate output caps when published.
+  context: number;
+  maxOutput?: number;
+  cacheMin?: number;
+  cacheTail?: number;
+  preview?: boolean;
   read?: number;
   write?: number;
   batch?: number;
@@ -25,6 +31,9 @@ export const checked = "2026-12-16";
 export const models: Model[] = [
   {
     id: "gpt-6.3-astra",
+    context: 1050000,
+    maxOutput: 128000,
+    cacheMin: 1024,
     provider: "OpenAI",
     label: "GPT-6.3 Astra",
     input: 8,
@@ -38,6 +47,9 @@ export const models: Model[] = [
   },
   {
     id: "gpt-6.2-sol",
+    context: 1050000,
+    maxOutput: 128000,
+    cacheMin: 1024,
     provider: "OpenAI",
     label: "GPT-6.2 Sol",
     input: 2,
@@ -51,6 +63,9 @@ export const models: Model[] = [
   },
   {
     id: "gpt-6-luna",
+    context: 1050000,
+    maxOutput: 128000,
+    cacheMin: 1024,
     provider: "OpenAI",
     label: "GPT-6 Luna",
     input: 0.1,
@@ -64,6 +79,9 @@ export const models: Model[] = [
   },
   {
     id: "claude-fable-5-2",
+    context: 1000000,
+    maxOutput: 128000,
+    cacheMin: 512,
     provider: "Anthropic",
     label: "Claude Fable 5.2",
     input: 8,
@@ -77,6 +95,9 @@ export const models: Model[] = [
   },
   {
     id: "claude-opus-5-5",
+    context: 1000000,
+    maxOutput: 128000,
+    cacheMin: 512,
     provider: "Anthropic",
     label: "Claude Opus 5.5",
     input: 4,
@@ -90,6 +111,9 @@ export const models: Model[] = [
   },
   {
     id: "claude-sonnet-5-5",
+    context: 1000000,
+    maxOutput: 128000,
+    cacheMin: 512,
     provider: "Anthropic",
     label: "Claude Sonnet 5.5",
     input: 2,
@@ -103,6 +127,9 @@ export const models: Model[] = [
   },
   {
     id: "claude-haiku-5-5",
+    context: 1000000,
+    maxOutput: 128000,
+    cacheMin: 512,
     provider: "Anthropic",
     label: "Claude Haiku 5.5",
     input: 0.1,
@@ -116,6 +143,10 @@ export const models: Model[] = [
   },
   {
     id: "gemini-4-carbon",
+    context: 1048576,
+    maxOutput: 65536,
+    cacheMin: 4096,
+    cacheTail: 2050,
     provider: "Google",
     label: "Gemini 4 Carbon",
     input: 4,
@@ -128,6 +159,10 @@ export const models: Model[] = [
   },
   {
     id: "gemini-4-neon",
+    context: 1048576,
+    maxOutput: 65536,
+    cacheMin: 4096,
+    cacheTail: 2050,
     provider: "Google",
     label: "Gemini 4 Neon",
     input: 3,
@@ -140,6 +175,10 @@ export const models: Model[] = [
   },
   {
     id: "gemini-4-hydrogen",
+    context: 1048576,
+    maxOutput: 65536,
+    cacheMin: 4096,
+    cacheTail: 2050,
     provider: "Google",
     label: "Gemini 4 Hydrogen",
     input: 1.5,
@@ -152,6 +191,8 @@ export const models: Model[] = [
   },
   {
     id: "gemini-3.5-flash-lite",
+    context: 1048576,
+    maxOutput: 65536,
     provider: "Google",
     label: "Gemini 3.5 Flash-Lite",
     input: 0.3,
@@ -163,6 +204,8 @@ export const models: Model[] = [
   },
   {
     id: "mistral-large-4-0",
+    context: 1000000,
+    cacheMin: 4096,
     provider: "Mistral",
     label: "Mistral Large 4",
     input: 0.7,
@@ -174,6 +217,7 @@ export const models: Model[] = [
   },
   {
     id: "mistral-small-2603",
+    context: 256000,
     provider: "Mistral",
     label: "Mistral Small 4",
     input: 0.15,
@@ -184,6 +228,7 @@ export const models: Model[] = [
   },
   {
     id: "ministral-3b-2512",
+    context: 256000,
     provider: "Mistral",
     label: "Ministral 3 3B",
     input: 0.1,
@@ -194,6 +239,9 @@ export const models: Model[] = [
   },
   {
     id: "deepseek-v4-pro",
+    context: 1000000,
+    maxOutput: 384000,
+    cacheMin: 4096,
     provider: "DeepSeek",
     label: "DeepSeek V4 Pro (peak)",
     input: 1.32,
@@ -205,6 +253,9 @@ export const models: Model[] = [
   },
   {
     id: "deepseek-flash",
+    context: 1000000,
+    maxOutput: 384000,
+    cacheMin: 4096,
     provider: "DeepSeek",
     label: "DeepSeek V4.1 Flash (peak)",
     input: 0.3,
@@ -216,6 +267,9 @@ export const models: Model[] = [
   },
   {
     id: "openai/gpt-oss-120b",
+    context: 131072,
+    maxOutput: 65536,
+    cacheMin: 1024,
     provider: "Groq",
     label: "GPT-OSS 120B",
     input: 0.33,
@@ -227,6 +281,9 @@ export const models: Model[] = [
   },
   {
     id: "qwen/qwen3.8-27b",
+    context: 131072,
+    maxOutput: 16384,
+    preview: true,
     provider: "Groq",
     label: "Qwen 3.8 27B",
     input: 0.8,
@@ -237,6 +294,9 @@ export const models: Model[] = [
   },
   {
     id: "openai/gpt-oss-20b",
+    context: 131072,
+    maxOutput: 65536,
+    cacheMin: 1024,
     provider: "Groq",
     label: "GPT-OSS 20B",
     input: 0.17,
@@ -264,12 +324,17 @@ export type Task = (typeof tasks)[number];
 export type Quality = (typeof qualities)[number];
 // Conservative task-specific screening, not a measured quality equivalence guarantee.
 export function tierFor(m: Model, t: Task): Tier {
-  if (
-    m.id === "ministral-3b-2512" &&
-    !["classification/extraction", "summarisation"].includes(t)
-  )
-    return 1;
-  return m.tier;
+  // Provider-positioning tiers are provisional, not measured task equivalence.
+  return supportsTask(m, t) ? m.tier : 1;
+}
+export function supportsTask(m: Model, t: Task): boolean {
+  // Conservative product policy: do not propose this economy model for other tasks.
+  return m.id !== "ministral-3b-2512" ||
+    ["classification/extraction", "summarisation"].includes(t);
+}
+export function fitsTokens(m: Model, input: number, output: number): boolean {
+  return input + output <= m.context &&
+    (m.maxOutput === undefined || output <= m.maxOutput);
 }
 export function requiredTier(t: Task, q: Quality): Tier {
   if (q === "must stay frontier") return 3;
