@@ -102,10 +102,34 @@ try {
     const line = await page.evaluate(
       () => JSON.parse(localStorage.getItem("tokenwise.workloads.v1")).lines[0],
     );
+    // A stale provider response must never overwrite edits to the manual form
+    // or the description while extraction is in flight.
+    await page.click("summary");
+    let release, arrived;
+    const gate = new Promise((resolve) => { release = resolve; });
+    const started = new Promise((resolve) => { arrived = resolve; });
+    await page.route("**/api/intake", async (route) => {
+      arrived();
+      await gate;
+      await route.fulfill({ json: { lines: [{ ...line, requests: 999 }], inferred: [[]] } });
+    });
+    await page.click("#extract");
+    await started;
+    await page.fill("#intake", "updated support workload");
+    release();
+    await page.getByText(/Your edits were kept/).waitFor();
+    assert.equal(await requests.inputValue(), "12345");
+    await page.unroute("**/api/intake");
+    await page.route("**/api/intake", (route) =>
+      route.fulfill({ json: { lines: [{ ...line, input: -1 }], inferred: [[]] } }),
+    );
+    await page.click("#extract");
+    await page.getByText(/Please use the manual form/).waitFor();
+    assert.equal(await requests.inputValue(), "12345");
+    await page.unroute("**/api/intake");
     await page.route("**/api/intake", (route) =>
       route.fulfill({ json: { lines: [line], inferred: [["input"]] } }),
     );
-    await page.click("summary");
     await page.click("#extract");
     await page.waitForSelector(".inferred");
     assert.equal(await page.isHidden("#result"), true);

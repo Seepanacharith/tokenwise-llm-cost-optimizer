@@ -18,3 +18,13 @@
 - Routing options previously compared against the list-price baseline; they now must beat the optimized current-model scenario. The 30% split is hypothetical and requires a workload-specific evaluation before deployment.
 - Hand-calculated scenario: 100,000 GPT-6.3 Astra requests, 6,000 input and 500 output tokens, 80% repeated input, 30% batch. List cost $6,800. 70,000 interactive requests, assumed 56,000 hits and 14,000 misses, 4,800 cacheable tokens. Cache savings = 4,800 × (56,000 × ($8 − $0.40) − 14,000 × ($10 − $8)) / 1,000,000 = $1,908.48. Batch saves $1,020. Remaining monthly cost $3,871.52. No overlap.
 - Lint, type-check and 31/31 automated Node tests passed. Chromium browser suite was attempted but unavailable: /usr/lib/chromium/chromium was missing, and Playwright's download received HTTP 403. No claim of a new browser pass. Remote CI will be checked separately.
+
+## 2026-12-18 IST
+
+- Confirmed December 17 remote CI completed successfully: https://github.com/Seepanacharith/tokenwise-llm-cost-optimizer/actions/runs/50016551375.
+- Checked Groq strict schema support, GPT-OSS 20B context/pricing and spend limit docs (sources in PROMPTS.md and ARCHITECTURE.md). No Groq API key was available. No live requests or claims of model accuracy.
+- The old prompt requested invalid output when explicit values exceeded limits, contradicting the strict schema. Added status=manual with empty lists; accepted success requires aligned workload and marker arrays. Strict decoding is not semantic verification. Mocked realistic and injection-shaped fixtures test the transport/validation.
+- Separated intake.mjs and ensured Docker runtime includes it. Added an explicit budget-bound guard, fail-closed ledger, response validation, 15-second production deadline, no redirects, retries or tools. Added a stale-description check to already existing revision protection.
+- Re-ran original tests after refactor (31/31). Added 12 intake and ledger tests and three real local HTTP integration tests, using only a simulated provider. Eight processes contended for 160 reservations, exactly 100 were granted at $0.05, and reopened SQLite refused the next reservation. Tested abort using a 15 ms test-only deadline; production remains 15 seconds.
+- Final local lint/type-check and 46/46 Node tests passed. The new stale-description and invalid-output browser cases are added to the CI browser suite. System Chromium is missing in this environment; December 17 remote browser run passed. No new local browser pass claimed.
+- The day is December 18 in IST. The connector records commits in UTC; before 05:30 IST, the UTC date is December 17. Do not change timestamps. Ensure at least five distinct dates according to the brief's git command through genuine further work.

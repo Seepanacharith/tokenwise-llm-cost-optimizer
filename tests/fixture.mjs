@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { createServer } from "node:net";
 const dir = mkdtempSync(join(tmpdir(), "tokenwise-test-"));
 let child, base;
-export async function start() {
+export async function start({ mockProvider = false } = {}) {
   const port = await new Promise((resolve, reject) => {
     const s = createServer();
     s.once("error", reject);
@@ -15,13 +15,13 @@ export async function start() {
     });
   });
   base = `http://127.0.0.1:${port}`;
-  child = spawn(process.execPath, ["server.mjs"], {
+  child = spawn(process.execPath, mockProvider ? ["--import", "./tests/mock-groq.mjs", "server.mjs"] : ["server.mjs"], {
     env: {
       ...process.env,
       PORT: String(port),
       DB_PATH: join(dir, "test.sqlite"),
       APP_BASE_URL: base,
-      GROQ_API_KEY: "",
+      GROQ_API_KEY: mockProvider ? "test-only-key" : "",
       RESEND_API_KEY: "",
     },
     stdio: "ignore",

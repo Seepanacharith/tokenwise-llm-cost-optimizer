@@ -264,19 +264,24 @@ async function api(path, data) {
 }
 $("extract").onclick = async () => {
   const requestedAt = revision;
+  const requestedDescription = $("intake").value;
   const b = $("extract");
+  if (!requestedDescription.trim()) {
+    $("intake-status").textContent = "Enter a workload description or use the manual form.";
+    return;
+  }
   b.disabled = true;
   $("intake-status").textContent = "Extracting fields…";
   try {
-    const j = await api("/api/intake", { description: $("intake").value });
+    const j = await api("/api/intake", { description: requestedDescription });
     const result = validateIntake(j);
-    if (requestedAt !== revision)
-      throw Error("Workloads changed during extraction. Your edits were kept.");
+    if (requestedAt !== revision || requestedDescription !== $("intake").value)
+      throw Error("Description or workloads changed during extraction. Your edits were kept.");
     lines = result.lines;
     inferred = result.inferred;
     refresh(0);
     $("intake-status").textContent =
-      "Review the inferred fields before calculating.";
+      "Review all extracted fields, especially those marked AI inferred, before calculating.";
   } catch (e) {
     $("intake-status").textContent = `${e.message} Please use the manual form.`;
   } finally {

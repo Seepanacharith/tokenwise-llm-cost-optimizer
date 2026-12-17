@@ -2,7 +2,7 @@
 
 TokenWise helps engineers and founders estimate LLM API costs and compare lower-cost scenarios. Built for the fictional Meterline/Credex internship assignment, it offers a manual calculator, optional structured AI intake, private lead capture and public reports.
 
-**December 17 build.** [Requirement tracker](docs/REQUIREMENTS.md) · [CI runs](https://github.com/Seepanacharith/tokenwise-llm-cost-optimizer/actions) · [Price ledger](PRICING_SOURCES.md). The manual path works locally. Quality tiers are provisional. Live services and public deployment are pending.
+**December 18 build.** [Requirement tracker](docs/REQUIREMENTS.md) · [CI runs](https://github.com/Seepanacharith/tokenwise-llm-cost-optimizer/actions) · [Price ledger](PRICING_SOURCES.md). The manual path works locally. Quality tiers are provisional. The AI transport and $5 UTC-day budget are tested using mocked responses and real concurrent SQLite reservations. Live services and public deployment are pending.
 
 ## Quick start
 Requires Node.js 22.13+ (tested locally on 24.22.3) and npm.
