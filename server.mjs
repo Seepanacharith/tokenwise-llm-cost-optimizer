@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { randomUUID, createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { deflateSync } from "node:zlib";
-import { report } from "./public/lib/engine.js";
+import { report, followUpFor } from "./public/lib/engine.js";
 import { extractWorkloads, INTAKE_POLICY } from "./intake.mjs";
 const root = dirname(fileURLToPath(import.meta.url));
 const dbPath = process.env.DB_PATH || resolve(root, "data/tokenwise.sqlite");
@@ -14,6 +14,10 @@ const db = new DatabaseSync(dbPath);
 db.exec(
   `PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY, snapshot TEXT NOT NULL, created TEXT NOT NULL); CREATE TABLE IF NOT EXISTS leads(id TEXT PRIMARY KEY, report_id TEXT NOT NULL, email TEXT NOT NULL, company TEXT, role TEXT, band TEXT, created TEXT NOT NULL, UNIQUE(report_id,email)); CREATE TABLE IF NOT EXISTS limits(k TEXT PRIMARY KEY,n INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS budget(day TEXT PRIMARY KEY,cents INTEGER NOT NULL);`,
 );
+db.exec(`CREATE TABLE IF NOT EXISTS followups(
+  lead_id TEXT PRIMARY KEY REFERENCES leads(id),
+  interest TEXT NOT NULL, requested TEXT NOT NULL
+)`);
 const day = () => new Date().toISOString().slice(0, 10);
 const base = (
   process.env.APP_BASE_URL || `http://localhost:${process.env.PORT || 3000}`
@@ -107,8 +111,12 @@ function str(v, max) {
 }
 async function lead(req, res, j) {
   rate(req, "lead", 10);
-  if (!find(j.id)) throw fail("Report not found.", 404);
+  const saved = find(j.id);
+  if (!saved) throw fail("Report not found.", 404);
   if (j.consent !== "on") throw fail("Consent is required.");
+  const offer = followUpFor(JSON.parse(saved.snapshot).savings);
+  if (j.interest !== undefined && (!offer || j.interest !== offer))
+    throw fail("Invalid follow-up request.");
   const email = str(j.email, 254);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     throw fail("Enter a valid email address.");
@@ -125,7 +133,7 @@ async function lead(req, res, j) {
     ].includes(band)
   )
     throw fail("Invalid spend band.");
-  db.prepare(
+  const inserted = db.prepare(
     "INSERT INTO leads VALUES(?,?,?,?,?,?,?) ON CONFLICT(report_id,email) DO NOTHING",
   ).run(
     randomUUID(),
@@ -136,14 +144,23 @@ async function lead(req, res, j) {
     band,
     new Date().toISOString(),
   );
+  if (j.interest) {
+    db.prepare(`INSERT OR IGNORE INTO followups(lead_id,interest,requested)
+      SELECT id,?,? FROM leads WHERE report_id=? AND email=?`)
+      .run(offer, new Date().toISOString(), j.id, email);
+  }
+  const note = j.interest ? "Follow-up request recorded. " : "";
   const url = `${base}/r/${j.id}`;
   if (!process.env.RESEND_API_KEY || !process.env.REPORT_FROM_EMAIL)
     return send(res, 200, {
       message:
-        "Report saved. Email delivery is not configured; use the share link above.",
+        note + "Report saved. Email delivery is not configured; use the share link above.",
     });
+  if (!inserted.changes)
+    return send(res, 200, { message: note + "Report already saved. Use the share link above." });
   try {
     const r = await fetch("https://api.resend.com/emails", {
+      redirect: "error",
       method: "POST",
       headers: {
         Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
@@ -159,12 +176,12 @@ async function lead(req, res, j) {
     });
     if (!r.ok) throw Error();
     send(res, 200, {
-      message: "Report saved and email accepted by delivery provider.",
+      message: note + "Report saved and email accepted by delivery provider.",
     });
   } catch {
     send(res, 200, {
       message:
-        "Report saved, but email could not be sent. Copy the share link above.",
+        note + "Report saved, but email could not be sent. Copy the share link above.",
     });
   }
 }

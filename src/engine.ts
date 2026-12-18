@@ -181,6 +181,10 @@ export function optimize(w: Workload) {
     levers: { substitution, cache: best.cache, batch: best.batch, routing },
   };
 }
+export function followUpFor(savings: number) {
+  const cents = Math.round(savings * 100);
+  return cents < 5000 ? "price-updates" : cents > 100000 ? "consultation" : null;
+}
 export function report(raw: unknown) {
   const workloads = validate(raw);
   const lines = workloads.map(optimize);

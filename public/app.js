@@ -1,5 +1,5 @@
 import { models, tasks, qualities, checked } from "./lib/registry.js";
-import { report, validate, validateIntake } from "./lib/engine.js";
+import { report, followUpFor, validate, validateIntake } from "./lib/engine.js";
 const $ = (id) => document.getElementById(id),
   currency = new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -215,6 +215,7 @@ function hasSavedDraft() {
 function renderReport(r, publicView = false) {
   last = r;
   const { before, after, savings, annual, levers } = r;
+  const offer = followUpFor(savings);
   const percent = before ? (100 * savings) / before : 0;
   const metrics = [
     ["Current / month", money(before)],
@@ -222,7 +223,7 @@ function renderReport(r, publicView = false) {
     ["Potential annual savings", money(annual)],
   ];
   $("report-content").innerHTML =
-    `<div class="cards">${metrics.map(([a, b], i) => `<div class="metric"><small>${a}</small><strong class="${i === 2 ? "green" : ""}">${b}</strong></div>`).join("")}</div><p><strong>${money(savings)} / month · ${percent.toFixed(1)}% estimated reduction.</strong> ${savings < 50 ? "Your setup has limited estimated savings; watch for price changes." : savings > 1000 ? "High potential savings. A Meterline consultation could help validate quality and capture the opportunity." : "Validate model quality before changing production traffic."}</p><div class="breakdown"><h3>Monthly savings by lever</h3>${Object.entries(
+    `<div class="cards">${metrics.map(([a, b], i) => `<div class="metric"><small>${a}</small><strong class="${i === 2 ? "green" : ""}">${b}</strong></div>`).join("")}</div><p><strong>${money(savings)} / month · ${percent.toFixed(1)}% estimated reduction.</strong> ${offer === "price-updates" ? "Your setup has limited estimated savings; watch for price changes." : offer === "consultation" ? "High potential savings. A Meterline consultation could help validate quality and capture the opportunity." : "Validate model quality before changing production traffic."}</p><div class="breakdown"><h3>Monthly savings by lever</h3>${Object.entries(
       levers,
     )
       .map(
@@ -234,12 +235,14 @@ function renderReport(r, publicView = false) {
       )}<p class="hint">Model change or routing first, then cache and batch on separate request portions. Meterline's fictional 20% discount adds ${money(r.commitment)}/month separately (estimated spend ${money(r.withCommitment)}).</p></div>${r.lines.map((l, i) => `<article class="line"><h3>Workload ${i + 1} · ${esc(l.workload.task)}</h3><p>${esc(l.current)} → ${esc(l.recommendation)} · ${money(l.before)} → ${money(l.after)} / month · <strong>${money(l.savings)} saved / month</strong></p><p>${esc(l.kind)}: ${l.qualityCompatible === false ? "No cost-saving eligible migration found; review the alternatives, which may cost more." : "Estimated cost among eligible scenarios; validate task quality before migration."}</p>${l.qualityWarning ? '<p class="error">Current model does not satisfy the provisional task or quality policy. Verify production quality before adopting a replacement.</p>' : ""}<p class="hint">${l.workload.requests.toLocaleString()} requests/month, ${l.workload.input} input / ${l.workload.output} output tokens. ${l.routingOption ? `Alternative routing: 30% ${esc(l.routingOption.model)}, ${money(l.routingOption.monthly)}/month.` : "No eligible lower-cost routing scenario."}</p><div class="table-wrap"><table><thead><tr><th>Alternative</th><th>Provisional tier</th><th>Optimized / month</th><th>Trade-off</th></tr></thead><tbody>${l.alternatives.map((a) => `<tr><td><a href="${esc(a.source)}" target="_blank" rel="noopener">${esc(a.provider)} · ${esc(a.model)}</a></td><td>${a.tier === 3 ? "Frontier" : a.tier === 2 ? "Balanced" : "Economy"}</td><td>${money(a.monthly)}</td><td>Validate task accuracy and latency</td></tr>`).join("")}</tbody></table></div></article>`).join("")}<p class="note">Price snapshot ${checked}. Public report estimates are not guaranteed savings.</p>`;
   $("result").hidden = false;
   $("share-area").hidden = publicView;
-  $("lead-title").textContent =
-    savings < 50
-      ? "Save report for future price updates"
-      : savings > 1000
-        ? "Save report and request follow-up"
-        : "Email yourself a copy";
+  $("lead").reset();
+  const interest = $("lead").elements.namedItem("interest");
+  interest.disabled = publicView || !offer;
+  interest.value = offer ?? "";
+  $("follow-up").hidden = interest.disabled;
+  $("interest-label").textContent = offer === "consultation"
+    ? "Contact me about a cost review (optional)."
+    : "Contact me about model price changes (optional).";
   $("result").focus();
 }
 $("work-form").onsubmit = (e) => {

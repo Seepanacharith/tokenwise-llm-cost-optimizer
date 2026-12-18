@@ -28,3 +28,7 @@
 - Re-ran original tests after refactor (31/31). Added 12 intake and ledger tests and three real local HTTP integration tests, using only a simulated provider. Eight processes contended for 160 reservations, exactly 100 were granted at $0.05, and reopened SQLite refused the next reservation. Tested abort using a 15 ms test-only deadline; production remains 15 seconds.
 - Final local lint/type-check and 46/46 Node tests passed. The new stale-description and invalid-output browser cases are added to the CI browser suite. System Chromium is missing in this environment; December 17 remote browser run passed. No new local browser pass claimed.
 - The day is December 18 in IST. The connector records commits in UTC; before 05:30 IST, the UTC date is December 17. Do not change timestamps. Ensure at least five distinct dates according to the brief's git command through genuine further work.
+
+### December 18 follow-up
+
+The initial CI run passed. Added separate, optional contact choices below $50 and above $1,000 in displayed monthly savings. The server checks the stored estimate and saves consent separately from the public snapshot. Only the first insert for a report and email attempts delivery. After provider failure users can still copy the link. Automatic retry and ongoing notifications remain outside this flow. The local suite passed 48 tests including concurrent submissions using simulated email delivery. No live credentials were available.
