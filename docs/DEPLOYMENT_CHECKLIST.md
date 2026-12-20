@@ -12,6 +12,8 @@ Created 2026-12-20 IST. This is a reproducible checklist, **not evidence that pr
 
 ## 2. Smoke tests on the deployed URL
 
+Run the automated read-only checks: `npm run smoke -- https://your-domain.example/ <report-id>`. This checks health, landing page, headers, client asset and (if supplied) public report metadata and PNG. It does **not** replace the manual checks below.
+
 1. Open the public URL in a clean private window and verify the manual calculator works without login or a key.
 2. Submit two workloads, check that baseline, optimized spend, monthly and annual savings reconcile, and check the pricing source links.
 3. Reload after valid changes. Check that invalid numeric edits are not silently persisted.

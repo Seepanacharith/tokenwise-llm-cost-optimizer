@@ -38,3 +38,9 @@ The initial CI run passed. Added separate, optional contact choices below $50 an
 - Added per-alternative dollar differences against the recommended monthly scenario, with explicit provisional tier/benchmark warnings. Added a browser assertion for visible trade-off wording. These changes were not made on December 19; commit metadata records actual time.
 - Prepared a consent-first interview guide. No interviews or external API/email deliveries are claimed.
 - Browser and Node test results for this commit are subject to GitHub Actions verification; do not infer a pass from earlier runs.
+
+## 2026-12-20 IST — Day 5 release verification
+
+- Added `scripts/smoke.mjs` as a read-only HTTPS-first release probe with an optional report ID; it never posts contact data or calls the AI endpoint.
+- Added `tests/smoke.test.mjs` to exercise local health, client, headers and report previews and reject malformed or insecure external targets. These are regression checks, not evidence of a public deployment.
+- CI and browser results for this change must be verified on the new commit. No public URL or measured Lighthouse score is claimed.

@@ -29,3 +29,10 @@ The supplied December 15 starter recorded local scaffolding, 21 tests and unfini
 **Learned:** A generic trade-off column hides the decision: a lower price is not enough without task-specific quality and latency validation. Pricing differences are estimates, not guarantees.
 **Stuck on:** Public hosting, real delivery and three consented interviews need external access and real participants. CI status for this follow-up must be verified separately.
 **Next:** Confirm remote CI, deploy to persistent HTTPS hosting, measure mobile quality and collect real interview evidence before final submission.
+
+## Day 5 milestone — 2026-12-20 IST
+**Hours worked:** Applicant time unconfirmed; AI-assisted implementation and GitHub updates occurred on December 20.
+**Shipped:** Added a dependency-free, read-only production smoke-check command for health, landing page, security headers, client assets, and optional public report metadata/JSON/PNG. Added regression tests for valid local server, share assets, invalid IDs, missing URL and insecure external HTTP origins. Documented usage in README, TESTS and deployment runbook.
+**Learned:** Passing unit tests is not the same as checking the deployed origin. Smoke checks should reject HTTP on public hosts and must not expose credentials or create lead records.
+**Stuck on:** No real HTTPS host, verified persistent disk, live Groq/Resend credentials, Lighthouse report or genuine customer interviews were available in this session. CI status must be checked after this commit.
+**Next:** Deploy with persistent storage, run smoke against the real URL, measure Lighthouse, collect interviews, record actual hours and complete final submission evidence.

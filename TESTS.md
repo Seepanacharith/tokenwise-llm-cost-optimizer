@@ -65,3 +65,7 @@ tests/browser.mjs runs at 1366 and 360 CSS pixels. It checks first render, keybo
 The mock provider is loaded only by the test fixture using Node --import; it cannot contact the external provider, and the Dockerfile excludes it. A dedicated live credential has not been configured. Still required are a real external call, production reverse proxy and persistent-volume verification, full keyboard and screen reader review, deployed Lighthouse and social crawler verification.
 
 Run npm test for both tests in tests/leads.test.mjs. The first checks the displayed cent boundaries around $50 and $1,000. The second uses a temporary database and tests/mock-mail.mjs to check concurrent submissions, private consent, rejected mismatched offers, public snapshot isolation and simulated mail success and failure.
+
+## December 20 release smoke tests
+
+Run `npm run smoke -- https://your-domain.example/` against an actual HTTPS deployment. Add a valid public report ID as the second argument to check share metadata, JSON and PNG. The script performs read-only requests and fails on missing security headers or invalid report assets. `tests/smoke.test.mjs` checks the command against a local temporary server, a generated public report, invalid IDs and insecure external origins. A local pass does not establish public deployment or third-party integrations.

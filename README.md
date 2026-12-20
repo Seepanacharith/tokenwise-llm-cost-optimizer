@@ -2,7 +2,7 @@
 
 TokenWise helps engineers and founders estimate LLM API costs and compare lower-cost scenarios. Built for the fictional Meterline/Credex internship assignment, it offers a manual calculator, optional structured AI intake, private lead capture and public reports.
 
-**December 18 build.** [Requirement tracker](docs/REQUIREMENTS.md) · [CI runs](https://github.com/Seepanacharith/tokenwise-llm-cost-optimizer/actions) · [Price ledger](PRICING_SOURCES.md). The manual path works locally. Quality tiers are provisional. The AI transport and $5 UTC-day budget are tested using mocked responses and real concurrent SQLite reservations. Live services and public deployment are pending.
+**December 20 development status.** [Requirement tracker](docs/REQUIREMENTS.md) · [CI runs](https://github.com/Seepanacharith/tokenwise-llm-cost-optimizer/actions) · [Price ledger](PRICING_SOURCES.md). The manual path works locally. Quality tiers are provisional. The AI transport and $5 UTC-day budget are tested using mocked responses and real concurrent SQLite reservations. Live services and public deployment are pending.
 
 ## Quick start
 Requires Node.js 22.13+ (tested locally on 24.22.3) and npm.
@@ -21,6 +21,8 @@ Open http://localhost:3000. The manual calculator, SQLite storage and share prev
 Deploy the Dockerfile to a Node/Docker host with persistent disk, e.g. Railway or Render with a persistent volume. Mount `/app/data`, set `APP_BASE_URL` to the final HTTPS domain, set the private variables above, then test all endpoints. Do not use an ephemeral filesystem or multiple independent volumes with one shared AI key. For a stateless hosting deployment migrate storage and budget ledger to PostgreSQL first. No host has been configured yet.
 
 **Live URL:** pending actual deployment. **Demo video:** pending actual recording.
+
+After deployment, run `npm run smoke -- https://your-domain.example/` to check health, landing page, security headers and client assets. To include a public report, run `npm run smoke -- https://your-domain.example/ <report-id>`. The smoke command is read-only and does not verify live AI, email, persistent restarts, Lighthouse scores or customer interviews.
 ## Local screenshots
 
 Example data from Chromium. [Mobile form](docs/screenshots/mobile.png)
