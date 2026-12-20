@@ -32,3 +32,9 @@
 ### December 18 follow-up
 
 The initial CI run passed. Added separate, optional contact choices below $50 and above $1,000 in displayed monthly savings. The server checks the stored estimate and saves consent separately from the public snapshot. Only the first insert for a report and email attempts delivery. After provider failure users can still copy the link. Automatic retry and ongoing notifications remain outside this flow. The local suite passed 48 tests including concurrent submissions using simulated email delivery. No live credentials were available.
+
+## 2026-12-20 IST — follow-up on the planned December 19 milestone
+
+- Added per-alternative dollar differences against the recommended monthly scenario, with explicit provisional tier/benchmark warnings. Added a browser assertion for visible trade-off wording. These changes were not made on December 19; commit metadata records actual time.
+- Prepared a consent-first interview guide. No interviews or external API/email deliveries are claimed.
+- Browser and Node test results for this commit are subject to GitHub Actions verification; do not infer a pass from earlier runs.

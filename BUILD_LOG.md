@@ -22,3 +22,10 @@ The supplied December 15 starter recorded local scaffolding, 21 tests and unfini
 **Learned:** Asking a strict-schema model to emit invalid JSON for out-of-range values contradicts constrained decoding; an explicit manual status avoids forcing a false valid workload. A timeout does not prove a provider did not bill, so reservations must remain. Eight independent processes competed for 160 reservations; only 100 succeeded ($5), and restarting the connection did not reset the cap.
 **Stuck on:** No Groq key was configured; real model extraction, bill verification and hosting/persistent-volume checks remain unverified. Local Chromium is still unavailable; initial December 18 CI subsequently passed. Real customer conversations are pending. Commit timestamps use actual time; early morning IST is still the preceding UTC date.
 **Tomorrow:** Improve report/lead workflows, threshold decisions and real delivery handling; verify CI, report sharing and customer feedback.
+
+## Day 4 milestone — 2026-12-19 (implemented on 2026-12-20 IST)
+**Hours worked:** Applicant time unconfirmed. This entry records the originally planned December 19 milestone, not a claim of work or a commit on December 19.
+**Shipped in the December 20 follow-up:** Improved per-alternative report trade-off copy to compare the alternative's monthly estimate with the recommended scenario and explain provisional quality-tier risk. Extended the browser suite with an assertion for visible trade-off language. Added an interview guide with consent and evidence prompts.
+**Learned:** A generic trade-off column hides the decision: a lower price is not enough without task-specific quality and latency validation. Pricing differences are estimates, not guarantees.
+**Stuck on:** Public hosting, real delivery and three consented interviews need external access and real participants. CI status for this follow-up must be verified separately.
+**Next:** Confirm remote CI, deploy to persistent HTTPS hosting, measure mobile quality and collect real interview evidence before final submission.

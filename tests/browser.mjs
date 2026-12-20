@@ -90,6 +90,7 @@ try {
       document.querySelector("#result").scrollIntoView(),
     );
     if (width === 1366) await capture(page, "report");
+    assert.match(await page.innerText("#report-content"), /Benchmark before switching|test task accuracy and latency|test accuracy and latency/);
     await audit(page, "Results " + width);
     await page.click("#share");
     const url = await page.locator("#share-status a").getAttribute("href");
